@@ -19,13 +19,13 @@ def sem_endpoint(monkeypatch):
 
 
 SIDRA = [
-    {"D2N": "Variável", "D3C": "Mês (Código)", "D4N": "Geral, grupo, subgrupo, item e subitem", "V": "Valor"},
-    {"D2N": "IPCA - Variação mensal", "D3C": "202512", "D4N": "Índice geral", "V": "0.33"},
-    {"D2N": "IPCA - Variação mensal", "D3C": "202512", "D4N": "1.Alimentação e bebidas", "V": "0.27"},
-    {"D2N": "IPCA - Variação mensal", "D3C": "202512", "D4N": "11.Alimentação no domicílio", "V": "0.20"},
-    {"D2N": "IPCA - Variação mensal", "D3C": "202512", "D4N": "1101.Cereais, leguminosas e oleaginosas", "V": "-1.0"},
-    {"D2N": "IPCA - Variação mensal", "D3C": "202601", "D4N": "5.Transportes", "V": "1.10"},
-    {"D2N": "IPCA - Variação mensal", "D3C": "202601", "D4N": "6.Saúde e cuidados pessoais", "V": "..."},
+    {"D2N": "Variável", "D3C": "Mês (Código)", "D3N": "Mês", "D4C": "Geral, grupo, subgrupo, item e subitem (Código)", "D4N": "Geral, grupo, subgrupo, item e subitem", "V": "Valor"},
+    {"D2N": "IPCA - Variação mensal", "D3C": "202512", "D4C": "0", "D4N": "Índice geral", "V": "0.33"},
+    {"D2N": "IPCA - Variação mensal", "D3C": "202512", "D4C": "0", "D4N": "1.Alimentação e bebidas", "V": "0.27"},
+    {"D2N": "IPCA - Variação mensal", "D3C": "202512", "D4C": "0", "D4N": "11.Alimentação no domicílio", "V": "0.20"},
+    {"D2N": "IPCA - Variação mensal", "D3C": "202512", "D4C": "0", "D4N": "1101.Cereais, leguminosas e oleaginosas", "V": "-1.0"},
+    {"D2N": "IPCA - Variação mensal", "D3C": "202601", "D4C": "0", "D4N": "5.Transportes", "V": "1.10"},
+    {"D2N": "IPCA - Variação mensal", "D3C": "202601", "D4C": "0", "D4N": "6.Saúde e cuidados pessoais", "V": "..."},
 ]
 
 

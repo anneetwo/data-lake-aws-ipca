@@ -27,10 +27,13 @@ def s3_client():
     return boto3.client("s3", endpoint_url=os.getenv("AWS_ENDPOINT_URL"))
 
 
-def _coluna(cabecalho: dict, comeca_com: str) -> str:
-    """Acha a coluna pelo nome no cabeçalho (a posição varia entre tabelas da SIDRA)."""
+def _coluna(cabecalho: dict, comeca_com: str, sufixo: str) -> str:
+    """Acha a coluna pelo nome no cabeçalho (a posição varia entre tabelas da SIDRA).
+
+    Cada dimensão vem em duas colunas: DxC (código) e DxN (nome).
+    """
     for chave, nome in cabecalho.items():
-        if str(nome).startswith(comeca_com):
+        if chave.endswith(sufixo) and str(nome).startswith(comeca_com):
             return chave
     raise KeyError(f"Coluna '{comeca_com}' não encontrada no cabeçalho da SIDRA")
 
@@ -42,8 +45,8 @@ def transformar_registros(sidra: list[dict]) -> list[dict]:
     estão o mês e o grupo; "V" é sempre o valor.
     """
     cabecalho = sidra[0]
-    col_mes = _coluna(cabecalho, "Mês (Código)")
-    col_grupo = _coluna(cabecalho, "Geral, grupo")
+    col_mes = _coluna(cabecalho, "Mês", "C")
+    col_grupo = _coluna(cabecalho, "Geral, grupo", "N")
     linhas = []
     for r in sidra[1:]:
         nome = (r.get(col_grupo) or "").strip()
