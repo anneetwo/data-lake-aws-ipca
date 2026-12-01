@@ -37,6 +37,8 @@ def baixar(periodos: str = "last 36", tentativas: int = 4) -> list[dict]:
 def main() -> None:
     dados = baixar(os.getenv("PERIODOS", "last 36"))
     log.info("%s linhas recebidas da SIDRA", len(dados) - 1)
+    log.info("Cabeçalho da SIDRA: %s", dados[0])
+    log.info("Exemplo de linha: %s", dados[1])
     s3 = boto3.client("s3", endpoint_url=os.getenv("AWS_ENDPOINT_URL"))
     chave = f"sidra/tabela_7060/dt={date.today().isoformat()}/ipca.json"
     s3.put_object(Bucket=RAW_BUCKET, Key=chave, Body=json.dumps(dados, ensure_ascii=False).encode("utf-8"))

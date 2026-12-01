@@ -64,7 +64,8 @@ jobs:
 
       - name: Logs da Lambda
         if: always()
-        run: docker logs localstack 2>&1 | grep -iE "lambda|error" | tail -30 || true
+        run: |
+          awslocal logs filter-log-events --log-group-name /aws/lambda/ipca-transformar --query 'events[].message' --output text | tail -40 || true
 
       - name: Consultas (DuckDB sobre o S3)
         run: python -m src.consultas
