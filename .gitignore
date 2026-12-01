@@ -1,0 +1,6 @@
+__pycache__/
+.pytest_cache/
+infra/.terraform/
+infra/build/
+infra/terraform.tfstate*
+infra/.terraform.lock.hcl

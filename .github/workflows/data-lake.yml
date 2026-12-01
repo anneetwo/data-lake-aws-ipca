@@ -1,0 +1,80 @@
+name: Data lake (LocalStack)
+
+# Sobe uma AWS simulada (LocalStack), cria a infraestrutura com Terraform,
+# envia os dados do IBGE para o S3, deixa a Lambda transformar e consulta
+# o resultado com DuckDB. Roda em todo push, todo mês e sob demanda.
+on:
+  push:
+  schedule:
+    - cron: "0 13 12 * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  AWS_ACCESS_KEY_ID: test
+  AWS_SECRET_ACCESS_KEY: test
+  AWS_DEFAULT_REGION: us-east-1
+  AWS_ENDPOINT_URL: http://localhost:4566
+  RAW_BUCKET: ipca-raw
+  CURATED_BUCKET: ipca-curated
+
+jobs:
+  pipeline:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - run: pip install -r requirements.txt terraform-local awscli-local awscli
+
+      - name: Testes unitários
+        run: pytest -q
+
+      - name: Subir LocalStack (S3, Lambda, IAM)
+        run: |
+          docker run -d --name localstack -p 4566:4566 \
+            -e SERVICES=s3,lambda,iam,sts,logs \
+            -v /var/run/docker.sock:/var/run/docker.sock \
+            localstack/localstack:4.4
+          for i in $(seq 1 30); do
+            curl -s localhost:4566/_localstack/health | grep -q '"s3": "available"' && break
+            sleep 3
+          done
+          curl -s localhost:4566/_localstack/health
+
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_wrapper: false
+
+      - name: Infraestrutura (Terraform)
+        working-directory: infra
+        run: |
+          tflocal init -input=false
+          tflocal apply -auto-approve -input=false
+
+      - name: Ingestão (IBGE -> S3 raw)
+        run: python -m src.ingestao
+
+      - name: Aguardar a Lambda (raw -> curated)
+        run: python scripts/aguardar_curated.py
+
+      - name: Logs da Lambda
+        if: always()
+        run: docker logs localstack 2>&1 | grep -iE "lambda|error" | tail -30 || true
+
+      - name: Consultas (DuckDB sobre o S3)
+        run: python -m src.consultas
+
+      - name: Publicar resultados
+        if: github.ref == 'refs/heads/main'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add resultados docs
+          git diff --cached --quiet || git commit -m "Resultados do data lake com dados do IBGE"
+          git pull --rebase
+          git push

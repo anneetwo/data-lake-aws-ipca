@@ -1,0 +1,7 @@
+boto3>=1.34
+requests>=2.31
+duckdb>=1.1
+pandas>=2.0
+matplotlib>=3.8
+pytest>=8.0
+moto[s3]>=5.0
