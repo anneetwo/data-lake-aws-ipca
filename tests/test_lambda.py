@@ -12,6 +12,12 @@ os.environ.setdefault("AWS_SECRET_ACCESS_KEY", "test")
 
 from lambda_fn import transformar  # noqa: E402
 
+@pytest.fixture(autouse=True)
+def sem_endpoint(monkeypatch):
+    """Nos testes o S3 é o do moto, não o do LocalStack."""
+    monkeypatch.delenv("AWS_ENDPOINT_URL", raising=False)
+
+
 SIDRA = [
     {"D2C": "Mês (Código)", "D4N": "Geral, grupo, subgrupo, item e subitem", "V": "Valor"},
     {"D2C": "202512", "D4N": "Índice geral", "V": "0.33"},
@@ -46,7 +52,6 @@ def test_handler_le_raw_e_grava_curated(monkeypatch):
     s3.create_bucket(Bucket="curated")
     s3.put_object(Bucket="raw", Key="sidra/dt=2026-12-01/ipca.json", Body=json.dumps(SIDRA).encode())
     monkeypatch.setenv("CURATED_BUCKET", "curated")
-    monkeypatch.delenv("AWS_ENDPOINT_URL", raising=False)
 
     evento = {"Records": [{"s3": {"bucket": {"name": "raw"}, "object": {"key": "sidra/dt%3D2026-12-01/ipca.json"}}}]}
     saida = transformar.handler(evento, None)
