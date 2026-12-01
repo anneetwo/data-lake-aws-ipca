@@ -27,15 +27,26 @@ def s3_client():
     return boto3.client("s3", endpoint_url=os.getenv("AWS_ENDPOINT_URL"))
 
 
+def _coluna(cabecalho: dict, comeca_com: str) -> str:
+    """Acha a coluna pelo nome no cabeçalho (a posição varia entre tabelas da SIDRA)."""
+    for chave, nome in cabecalho.items():
+        if str(nome).startswith(comeca_com):
+            return chave
+    raise KeyError(f"Coluna '{comeca_com}' não encontrada no cabeçalho da SIDRA")
+
+
 def transformar_registros(sidra: list[dict]) -> list[dict]:
     """Converte a resposta da SIDRA em linhas limpas.
 
-    A primeira linha da SIDRA é o cabeçalho; as demais trazem:
-    D2C = mês (AAAAMM), D4N = nome do grupo, V = valor.
+    A primeira linha da SIDRA é o cabeçalho, que diz em qual coluna (D1C, D2N...)
+    estão o mês e o grupo; "V" é sempre o valor.
     """
+    cabecalho = sidra[0]
+    col_mes = _coluna(cabecalho, "Mês (Código)")
+    col_grupo = _coluna(cabecalho, "Geral, grupo")
     linhas = []
     for r in sidra[1:]:
-        nome = (r.get("D4N") or "").strip()
+        nome = (r.get(col_grupo) or "").strip()
         if nome == "Índice geral":
             codigo, grupo = 0, "Índice geral"
         elif m := GRUPO.match(nome):
@@ -45,7 +56,7 @@ def transformar_registros(sidra: list[dict]) -> list[dict]:
         valor = (r.get("V") or "").strip()
         if valor in ("", "...", "-", "X"):
             continue
-        periodo = r["D2C"]
+        periodo = r[col_mes]
         linhas.append({
             "mes": f"{periodo[:4]}-{periodo[4:6]}-01",
             "codigo_grupo": codigo,
